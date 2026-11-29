@@ -239,6 +239,12 @@ export interface House {
   security: Security;
   /** Rooms with only sensors: not on the home, but their page shows them when an alert leads there. */
   sensorRooms: Room[];
+  /**
+   * Areas with a device or an entity of their own that the home does not show (every item hidden, a
+   * device with nothing placed): the edit mode lists them so the installer can open them. Administrators
+   * only; empty otherwise.
+   */
+  quietRooms: Room[];
   /** Scenes and scripts not in Cenas yet, for "Adicionar cena" (administrators only; empty otherwise). */
   sceneCandidates: SceneCandidate[];
 }

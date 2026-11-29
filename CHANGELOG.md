@@ -8,6 +8,20 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 
 ## [Unreleased]
 
+## [2026.11.7] - 2026-11-29
+
+### 🐛 Fixed
+
+- **A room whose every item was hidden can be opened again from the edit mode.** It left the home, edit
+  mode included, so its "Escondidos neste cômodo" list was out of reach. While editing, an administrator
+  now sees "Cômodos sem nada visível" under the rooms: every area with a device or an entity of its own in
+  Home Assistant that the home does not show, each with Abrir to its page (on a wide screen, the right
+  side). Areas with nothing attached stay out, a room hidden on purpose keeps "Cômodos escondidos", and
+  residents see nothing new. The list also shows when the home has no room left at all.
+- **Hiding the last room on the home can be undone.** With no room left, the home drew only its empty
+  message, edit mode included, so "Cômodos escondidos" and its Mostrar were gone. The edit mode now
+  draws that list on an empty home too.
+
 ## [2026.11.6] - 2026-11-14
 
 ### 🔧 Changed
@@ -935,7 +949,8 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 | 🐛 Fixed      | bug fixes                               |
 | 🔐 Security   | vulnerabilities addressed and hardening |
 
-[Unreleased]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.6...HEAD
+[Unreleased]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.7...HEAD
+[2026.11.7]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.6...v2026.11.7
 [2026.11.6]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.5...v2026.11.6
 [2026.11.5]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.4...v2026.11.5
 [2026.11.4]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.3...v2026.11.4

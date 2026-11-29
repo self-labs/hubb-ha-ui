@@ -289,6 +289,13 @@ export class HubbHomeScreen extends HubbScreen {
     </div>`;
   }
 
+  /** A room the home leaves out: its page, or on the wide home the right side. */
+  #openQuiet(room: Room, wide: boolean): void {
+    haptic('selection');
+    if (wide) selectRoom(room.areaId);
+    else navigate(`${basePath()}/${room.path}`, { back: true });
+  }
+
   #empty(hass: HomeAssistant) {
     return html`<div class="empty">
       <strong>${S.emptyHouse}</strong>
@@ -447,17 +454,22 @@ export class HubbHomeScreen extends HubbScreen {
     const busy = busyAppliances(house.rooms, hass);
     const open = this.applianceId ? findAppliance(house.rooms, this.applianceId) : null;
     const peopleRoom = house.rooms.find((r) => r.areaId === this.peopleRoom) ?? null;
-    // Wide: the room the tablet, a tap or this device asks for, on whatever floor it is. Its floor is the
-    // one shown, unless a floor tab was tapped since.
-    const wanted =
-      this.screenLayout === 'wide'
-        ? wantedRoom(house.rooms, { chosen: selectedRoom(), tablet: this.config?.shared?.tablet?.room ?? null, remembered: rememberedRoom() })
-        : null;
-    const floor = pickFloor(house.floors, this.floor || wanted?.floorId || null, this.floor || !house.floors.length ? null : rememberedFloor());
     // The strategy hands the configuration to the home exactly when it creates the review view for an
     // administrator; a dashboard frozen before the review has neither, and its key would lead nowhere.
     const admin = this.canEdit(this.config?.options);
     const editing = admin && isEditing();
+    // Wide: the room the tablet, a tap or this device asks for, on whatever floor it is. Its floor is the
+    // one shown, unless a floor tab was tapped since. In the edit mode a room with nothing shown can be
+    // the one asked for too: its page is the right side.
+    const wanted =
+      this.screenLayout === 'wide'
+        ? wantedRoom(editing ? [...house.rooms, ...house.quietRooms] : house.rooms, {
+            chosen: selectedRoom(),
+            tablet: this.config?.shared?.tablet?.room ?? null,
+            remembered: rememberedRoom(),
+          })
+        : null;
+    const floor = pickFloor(house.floors, this.floor || wanted?.floorId || null, this.floor || !house.floors.length ? null : rememberedFloor());
     // The people who no longer exist count too, once the users are read (an empty list was not read).
     const options = this.config?.options ?? NO_OPTIONS;
     const stale = admin && this.users?.length ? staleEntries(options, new Set(this.users.map((u) => u.id))).length : 0;
@@ -466,9 +478,38 @@ export class HubbHomeScreen extends HubbScreen {
     const airs = climateOn(house.rooms, hass);
     const pills = summaryPills(house, hass, { security: this.config?.shared?.security ?? false, housePower: this.config?.options?.house_power ?? null });
     // Wide: the house in a column on the left, a room open on the right (spec tablet, Section 3).
-    const wide = this.screenLayout === 'wide' && house.rooms.length > 0;
+    // A home with no room shown stays one column, unless the edit mode has a room to open on the right.
+    const wide = this.screenLayout === 'wide' && (house.rooms.length > 0 || (editing && house.quietRooms.length > 0));
     const picked = wide ? (wanted ?? pickRoom(shown, hass, { chosen: null, tablet: null, remembered: null })) : null;
     const playing = nowPlaying(house, hass, picked?.areaId ?? null);
+    // Rooms the home leaves out though something of theirs is in Home Assistant: the installer opens
+    // one to bring an item back. Wide, it opens on the right, as a room of the list does.
+    const quiet =
+      editing && house.quietRooms.length
+        ? html`<div class="quiet-rooms">
+            <h2>${EDIT.quietRooms}</h2>
+            ${house.quietRooms.map(
+              (r) => html`<div class="hidden-row">
+                <span>${r.name}</span>
+                <button class="show" aria-label=${`${r.name}: ${EDIT.openRoom}`} @click=${() => this.#openQuiet(r, wide)}>${EDIT.openRoom}</button>
+              </div>`,
+            )}
+          </div>`
+        : nothing;
+    // Rooms hidden on purpose, with Mostrar; drawn on an empty home too, or hiding the last room could
+    // not be undone from the panel.
+    const hiddenRooms =
+      editing && house.hiddenRooms.length
+        ? html`<div class="hidden-rooms">
+            <h2>${EDIT.hiddenRooms}</h2>
+            ${house.hiddenRooms.map(
+              (r) => html`<div class="hidden-row">
+                <span>${r.name}</span>
+                <button class="show" @click=${() => this.#setRoomHidden(r.areaId, false, EDIT.roomShown(r.name))}>${EDIT.show}</button>
+              </div>`,
+            )}
+          </div>`
+        : nothing;
     const adminTools = html`${admin
         ? html`<button class="key" aria-label=${REVIEW.key(pending)} @click=${() => this.#openReview()}>
             ${icon(mdiWrenchOutline)}${pending ? html`<span class="badge">${pending}</span>` : nothing}
@@ -506,7 +547,7 @@ export class HubbHomeScreen extends HubbScreen {
           </header>`}
         ${editing ? html`<p class="hint" role="status">${this.editNotice ?? EDIT.hintHome}</p>` : nothing}
         ${house.rooms.length === 0
-          ? this.#empty(hass)
+          ? html`${this.#empty(hass)}${quiet}${hiddenRooms}`
           : html`<p class="headline">${summary.headline} ${summary.detail ? html`<span>${summary.detail}</span>` : nothing}</p>
               ${wide && pills.length ? html`<div class="pills">${pills.map((p) => this.#pill(p, house, hass))}</div>` : nothing}
               ${wide && !busy.length
@@ -553,17 +594,7 @@ export class HubbHomeScreen extends HubbScreen {
                 : html`<div class="rooms">
                     ${shown.map((r) => (editing ? this.#roomInEdit(hass, house, r) : html`<hubb-room-card .hass=${hass} .room=${r}></hubb-room-card>`))}
                   </div>`}
-              ${editing && house.hiddenRooms.length
-                ? html`<div class="hidden-rooms">
-                    <h2>${EDIT.hiddenRooms}</h2>
-                    ${house.hiddenRooms.map(
-                      (r) => html`<div class="hidden-row">
-                        <span>${r.name}</span>
-                        <button class="show" @click=${() => this.#setRoomHidden(r.areaId, false, EDIT.roomShown(r.name))}>${EDIT.show}</button>
-                      </div>`,
-                    )}
-                  </div>`
-                : nothing}`}`;
+              ${quiet}${hiddenRooms}`}`;
     return html`${this.strips(this.config?.shared)}${wide
         ? html`<div class="wide-home">
             <aside class="side">

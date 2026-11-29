@@ -399,6 +399,20 @@ export function buildHouse(hass: HomeAssistant, config: HubbConfig = {}): House 
         .map((id) => ({ entityId: id, name: cfg.entities[id]?.name ?? displayName(hass, id, null) }))
         .sort(byName)
     : [];
+  // What the edit mode offers to open: an area with something of its own in Home Assistant that the
+  // home leaves out. One with nothing attached stays out, and a room hidden on purpose has its own list.
+  const onHome = new Set(shown.map((r) => r.areaId));
+  const attached = new Set([
+    ...Object.values(hass.devices).flatMap((d) => (d.area_id ? [d.area_id] : [])),
+    ...Object.keys(hass.entities).flatMap((id) => areaOf(hass, id) ?? []),
+  ]);
+  const quietRooms =
+    viewer === null
+      ? Object.keys(hass.areas)
+          .filter((areaId) => attached.has(areaId) && !onHome.has(areaId) && !overrides[areaId]?.hidden)
+          .map((areaId) => rooms.get(areaId) ?? newRoom(hass, areaId, config))
+          .sort(byName)
+      : [];
 
   return {
     name: config.name || hass.config.location_name || 'Casa',
@@ -416,6 +430,7 @@ export function buildHouse(hass: HomeAssistant, config: HubbConfig = {}): House 
     alerts: alerts.sort((a, b) => a.entityId.localeCompare(b.entityId)),
     security,
     sensorRooms,
+    quietRooms,
     sceneCandidates,
   };
 }
@@ -486,6 +501,7 @@ export function normalizeHouse(house: House): House {
       access: list(house.security?.access),
     },
     sensorRooms: list(house.sensorRooms).map(normalizeRoom),
+    quietRooms: list(house.quietRooms).map(normalizeRoom),
     sceneCandidates: list(house.sceneCandidates),
   };
 }

@@ -531,6 +531,8 @@ export const EDIT = {
   after: 'Depois',
   hideRoom: 'Esconder',
   hiddenRooms: 'Cômodos escondidos',
+  quietRooms: 'Cômodos sem nada visível',
+  openRoom: 'Abrir',
   hiddenItems: 'Escondidos neste cômodo',
   show: 'Mostrar',
   name: 'Nome no painel',
