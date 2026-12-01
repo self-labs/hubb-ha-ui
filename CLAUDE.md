@@ -10,60 +10,14 @@ v2 (any kind of place, panel editor, phases M1.1 to M4) in `2026-10-10-hubb-ha-u
 spec per phase after it (`...-m2a-design.md`, `...-m3-design.md`, `...-m4-design.md`). They name the
 clients and their houses, so they never come to this public repository.
 
+System map (components, data flows, boundaries): see [ARCHITECTURE.md](./ARCHITECTURE.md).
+
 ## Language
 
 - Code, comments, README, CHANGELOG, commit messages: **English**.
 - Resident-facing strings: **Brazilian Portuguese with full accents**, all in `src/strings.ts`,
   gender-neutral (room names come from the client).
 - **Never use em dashes or en dashes** anywhere.
-
-## Layout
-
-```text
-src/
-  ha/types.ts          the slice of the frontend `hass` object we read; infrared.ts (platforms
-                       whose state is the last command sent)
-  model/               pure rules (no DOM): config (tolerant reader), profiles, classify (the one
-                       rule that places every entity), appliances, floors, review, buildHouse,
-                       names, paths, energy (power and energy sensors of a switch), gate-sensor
-                       (the sensor of a pulse gate: its position, candidates, the relay's last pulse)
-  model/media.ts       what a speaker plays (its own attributes, then the Spotify playing on it,
-                       matched by its source), who takes a command, the group and its candidates
-  model/               tablet: layout (layoutFor), tablet (tablets.<user>, rest rules, the app's
-                       screen commands), pick-room, pills, weather, scene-icon
-  summary.ts           the home headline, room lines and room sensors
-  strings.ts           every resident string
-  actions/             light (by domain), colour, switch, action, scene, pending (3 s window),
-                       undo (5 s), clipboard, dashboard-config (the review saves roles), people
-                       (the users, for hidden_for), entity-area (the one registry write), haptic,
-                       navigate, climate and media (feature bits and the words of a state), energy
-                       (watts, today's kWh from the statistics)
-  theme/               CSS tokens (screens only) and the embedded Manrope font
-  art/                 the 60 room drawings, the name/icon resolver, the render helper
-  editing.ts           the edit mode (module state: it survives the view rebuild after a save)
-  sheets.ts, layout.ts, selection.ts, actions/rest.ts, server-clock.ts, actions/climate-target.ts
-                       module state too: the open sheets, the layout and size of the screen, the
-                       rail put away, the room picked on the wide home, the rest of a wall
-                       tablet, how far this device's clock is from the server's, the target asked
-                       of an air conditioner (shared by its card and its sheet)
-  elements/            toggle tile (light, outlet, equipment, fan), action button, appliance card and
-                       panel, floor tabs, item editor, sheet, dimmer and colour panels, toast, nav bar, room card,
-                       scene button; M3: slide-confirm and access tile, climate card and panel,
-                       cover tile and panel, media card, panel, progress, group (Tocar junto) and
-                       browse (Tocar algo);
-                       M4: status strips, alarm card,
-                       camera tile, power panel
-  screens/             home, room, scenes, security, media (Mídia), review (each is a Lovelace card
-                       filling a panel view)
-  cards/               standalone light card, error card
-  strategy/            generateDashboard, the ll-strategy-dashboard-hubb element and
-                       place-editor (the kind of place Home Assistant asks at creation)
-  hubb-ha-ui.ts        entry: registers everything, injects the font
-dev/                   preview.html + mock-house.js (a made-up house drawn by the real bundle),
-                       serve.mjs; `npm run preview`. The README screenshots come from it
-test/                  Vitest + happy-dom; helpers/fake-hass.ts; fixtures: sample-house (a real
-                       house, anonymised), clinic, casa-exemplo-2 (switch lights, washer), washer
-```
 
 ## Commands
 

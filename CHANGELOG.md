@@ -8,6 +8,12 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 
 ## [Unreleased]
 
+### ✨ Added
+
+- **A map of how the plugin is built, for contributors.** `ARCHITECTURE.md` describes the strategy,
+  screens, cards and the rules behind them, how they talk to Home Assistant and how a release reaches a
+  house. Nothing changes on the panel.
+
 ## [2026.11.7] - 2026-11-29
 
 ### 🐛 Fixed
