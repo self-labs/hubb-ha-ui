@@ -8,6 +8,8 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 
 ## [Unreleased]
 
+## [2026.12.1] - 2026-12-05
+
 ### ✨ Added
 
 - **A map of how the plugin is built, for contributors.** `ARCHITECTURE.md` describes the strategy,
@@ -972,7 +974,8 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 | 🐛 Fixed      | bug fixes                               |
 | 🔐 Security   | vulnerabilities addressed and hardening |
 
-[Unreleased]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.7...HEAD
+[Unreleased]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.12.1...HEAD
+[2026.12.1]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.7...v2026.12.1
 [2026.11.7]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.6...v2026.11.7
 [2026.11.6]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.5...v2026.11.6
 [2026.11.5]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.4...v2026.11.5
