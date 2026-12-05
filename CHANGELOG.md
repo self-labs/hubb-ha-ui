@@ -13,6 +13,23 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 - **A map of how the plugin is built, for contributors.** `ARCHITECTURE.md` describes the strategy,
   screens, cards and the rules behind them, how they talk to Home Assistant and how a release reaches a
   house. Nothing changes on the panel.
+- **Washers driven by an ESPHome board of your own.** Mark the board's state sensor with the appliance
+  role and the sheet works as it does for Electrolux and LG: states in Portuguese ("Pronta", "Lavando",
+  "Pausada", "Concluída", "Desligada") pick the right commands, Iniciar on a switched-off washer is a plain
+  press when the device has no Ligar, and a `conexao` sensor that says "desconectada" shows the washer as
+  out of reach.
+
+### 🔧 Changed
+
+- **The appliance sheet leaves out the installer's settings.** Buttons, choices and options that Home
+  Assistant files under configuration or diagnostic (a board's keepalive, its restart, a Wi-Fi switch) no
+  longer show to residents. Sensors under those categories still count, so the time left and the
+  connection of an Electrolux washer stay as they were.
+
+### 🐛 Fixed
+
+- **A washer that says "Pausada" shows as paused.** Only the English "paused" was understood, so a
+  Portuguese state read as running or stopped and offered the wrong commands.
 
 ## [2026.11.7] - 2026-11-29
 

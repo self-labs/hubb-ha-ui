@@ -19,7 +19,10 @@ export interface ApplianceParts {
   selects: string[];
   /** Options such as turbo, extra rinse or water reuse. */
   switches: string[];
-  /** Whether the appliance reaches the maker's cloud (Electrolux `connectivityState`). Missing on old dashboards. */
+  /**
+   * Whether the appliance reaches the maker's cloud (Electrolux `connectivityState`), or the board that
+   * drives it (`conexao` of an ESPHome board). Missing on old dashboards.
+   */
   connection?: string | null;
   /** Whether the appliance takes commands from afar (Electrolux `remoteControl`). Missing on old dashboards. */
   remote?: string | null;
@@ -56,7 +59,10 @@ const STRICT_STATE = ['appliance_state', 'appliancestate', 'run_state', 'runstat
 const LOOSE_STATE = ['current_state', 'currentstate', 'state'];
 const NOT_STATE = ['connectivity', 'network', 'link', 'remote'];
 const REMAINING = ['time_to_end', 'timetoend', 'remaining', 'remain'];
-const CONNECTION = ['connectivity_state', 'connectivitystate'];
+// conexao: the link sensor of a home-made ESPHome board, named in Portuguese.
+const CONNECTION = ['connectivity_state', 'connectivitystate', 'conexao'];
+/** Values of the connection sensor that mean the appliance is out of reach (Electrolux, ESPHome board). */
+const DISCONNECTED = new Set(['disconnected', 'desconectada']);
 const REMOTE = ['remote_control', 'remotecontrol'];
 /**
  * The values of `remoteControl` that refuse commands. From the capabilities Electrolux publishes for
@@ -125,6 +131,9 @@ export function findParts(hass: HomeAssistant, deviceId: string, marked: string,
   const hide = new Set(s?.hide ?? []);
   const ids = deviceEntities(hass, deviceId).filter((id) => !hide.has(id));
   const of = (domain: string): string[] => ids.filter((id) => domainOf(id) === domain);
+  // Commands, choices and options under the config or diagnostic category are for the installer
+  // (an ESPHome board's keepalive, its restart); sensors stay, as Electrolux keeps its time to end there.
+  const shown = (domain: string): string[] => of(domain).filter((id) => !hass.entities[id]?.entity_category);
   const sensors = of('sensor');
   const durations = sensors.filter((id) => hass.states[id]?.attributes.device_class === 'duration');
   return {
@@ -137,9 +146,9 @@ export function findParts(hass: HomeAssistant, deviceId: string, marked: string,
       s?.progress ??
       sensors.find((id) => hass.states[id]?.attributes.unit_of_measurement === '%' && keyOf(hass, id).includes('progress')) ??
       null,
-    buttons: of('button').map((id) => ({ entityId: id, command: commandOf(hass, id) })),
-    selects: of('select'),
-    switches: of('switch'),
+    buttons: shown('button').map((id) => ({ entityId: id, command: commandOf(hass, id) })),
+    selects: shown('select'),
+    switches: shown('switch'),
     connection: sensors.find((id) => CONNECTION.some((w) => keyOf(hass, id).includes(w))) ?? null,
     remote: sensors.find((id) => REMOTE.some((w) => keyOf(hass, id).includes(w))) ?? null,
   };
@@ -154,7 +163,7 @@ const valueOf = (hass: HomeAssistant, entityId: string | null | undefined): stri
  * when its remote control is off. A sensor that is missing, unknown or unavailable says nothing.
  */
 export function applianceReach(hass: HomeAssistant, parts: ApplianceParts): Reach {
-  if (valueOf(hass, parts.connection) === 'disconnected') return 'offline';
+  if (DISCONNECTED.has(valueOf(hass, parts.connection))) return 'offline';
   if (REMOTE_OFF.has(valueOf(hass, parts.remote))) return 'remote-off';
   return 'ok';
 }
@@ -177,7 +186,8 @@ export function progressPct(hass: HomeAssistant, parts: ApplianceParts): number 
   return Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : null;
 }
 
-const PAUSED = /pause/;
+// paus: "Paused" and "pause" in English, "Pausada" in Portuguese.
+const PAUSED = /paus/;
 const WORKING = /run|wash|rins|spin|dry|cook|clean|heat|lavand|enx[aá]g|centrif|secand/;
 // Beyond the words of the spec: "ready" (Electrolux "Ready To Start") and "standby" (LG) wait with
 // the program length already in the time to end.

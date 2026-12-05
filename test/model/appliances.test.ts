@@ -40,6 +40,34 @@ describe('findParts', () => {
     expect(parts.remaining).toBe('sensor.lavadora_totalcyclecounter');
   });
 
+  it('leaves configuration and diagnostic commands, choices and options out, and keeps diagnostic sensors', () => {
+    const extra = (entity_id: string, entity_category: 'config' | 'diagnostic') => ({
+      entity_id,
+      device_id: 'd_lavadora',
+      state: 'off',
+      entity_category,
+      attributes: { friendly_name: 'Lavadora Ajuste' },
+    });
+    const h = makeHass({
+      devices: [device('d_lavadora', 'terraco', 'Lavadora')],
+      entities: [
+        ...washerEntities(),
+        extra('button.lavadora_reiniciar', 'config'),
+        extra('button.lavadora_identificar', 'diagnostic'),
+        extra('select.lavadora_idioma', 'config'),
+        extra('switch.lavadora_wifi', 'diagnostic'),
+        extra('switch.lavadora_bloqueio', 'config'),
+      ],
+    });
+    const parts = findParts(h, 'd_lavadora', 'sensor.lavadora_appliancestate');
+    expect(parts.buttons.map((b) => b.command)).toEqual(['off', 'on', 'pause', 'resume', 'start', 'stop']);
+    expect(parts.selects).toEqual(['select.lavadora_defaultextrarinse', 'select.lavadora_programid', 'select.lavadora_washlevel']);
+    expect(parts.switches).toEqual(['switch.lavadora_rinse', 'switch.lavadora_turboagitation', 'switch.lavadora_turbodrying', 'switch.lavadora_waterreuse']);
+    // Electrolux keeps the time to end and the connectivity under diagnostic: they still count.
+    expect(parts.remaining).toBe('sensor.lavadora_timetoend');
+    expect(parts.connection).toBe('sensor.lavadora_connectivitystate');
+  });
+
   it('finds a state sensor by its name; strict means only names that clearly say so', () => {
     const h = makeHass({
       devices: [device('d_ar', 'sala', 'Ar')],
@@ -96,6 +124,8 @@ describe('time, progress and situation', () => {
   it('tells working, paused and stopped apart', () => {
     expect(situation(washer('Running'), parts(washer('Running')))).toBe('working');
     expect(situation(washer('Paused'), parts(washer('Paused')))).toBe('paused');
+    // In Portuguese too, as a board of our own says it.
+    expect(situation(washer('Pausada', '30'), parts(washer('Pausada', '30')))).toBe('paused');
     expect(situation(washer('Idle', '80'), parts(washer('Idle', '80')))).toBe('stopped');
     // The time to end already shows the length of the chosen program while the washer waits.
     expect(situation(washer('Ready To Start', '80'), parts(washer('Ready To Start', '80')))).toBe('stopped');
