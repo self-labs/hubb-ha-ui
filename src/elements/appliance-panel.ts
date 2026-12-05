@@ -1,4 +1,4 @@
-import { mdiChevronRight, mdiPause, mdiPlay, mdiPlayCircleOutline, mdiPower, mdiSkipNext, mdiStop } from '@mdi/js';
+import { mdiChevronRight, mdiLock, mdiPause, mdiPlay, mdiPlayCircleOutline, mdiPower, mdiSkipNext, mdiStop } from '@mdi/js';
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { onWakeChange, wakeOf, wakeThenStart, type Wake } from '../actions/appliance';
 import { haptic } from '../actions/haptic';
@@ -147,7 +147,7 @@ export class HubbAppliancePanel extends LitElement {
     ></hubb-action-button>`;
   }
 
-  #choice(hass: HomeAssistant, entityId: string) {
+  #choice(hass: HomeAssistant, entityId: string, locked: boolean) {
     const st = hass.states[entityId]!;
     const options = Array.isArray(st.attributes.options)
       ? st.attributes.options.filter((o): o is string => typeof o === 'string')
@@ -156,11 +156,11 @@ export class HubbAppliancePanel extends LitElement {
     const shown = (status === 'pending' ? this.#tracker.expected(entityId) : null) ?? st.state;
     const label = (option: string): string => (hass.formatEntityState ? hass.formatEntityState(st, option) : option);
     const name = displayName(hass, entityId, null);
-    return html`<label class="choice">
+    return html`<label class="choice ${locked ? 'off' : ''}">
       <span class="name">${name}</span>
       <span class="value ${status}">${status === 'failed' ? S.noResponse : label(shown)}</span>
       ${icon(mdiChevronRight)}
-      <select aria-label=${name} .value=${shown} @change=${(e: Event) => this.#choose(entityId, (e.target as HTMLSelectElement).value)}>
+      <select aria-label=${name} .value=${shown} ?disabled=${locked} @change=${(e: Event) => this.#choose(entityId, (e.target as HTMLSelectElement).value)}>
         ${options.map((o) => html`<option value=${o} ?selected=${o === shown}>${label(o)}</option>`)}
       </select>
     </label>`;
@@ -179,8 +179,11 @@ export class HubbAppliancePanel extends LitElement {
     // While Iniciar switches it on, the row stays as it was tapped and takes no tap.
     const wake = start ? wakeOf(start) : null;
     const off = wake !== null || isPoweredOff(hass, parts);
-    // Stopped but on, the time is what the chosen program takes, and follows the program (Gustavo, 05/12).
-    const planned = now === 'stopped' && !off && minutes !== null && minutes > 0;
+    // Stopped, on or off, the time is what the chosen program takes, and follows the program (Gustavo, 05/12):
+    // an ESPHome washer takes its choices switched off, and is started from there.
+    const planned = now === 'stopped' && wake === null && minutes !== null && minutes > 0;
+    // While a cycle runs or waits paused the board refuses new choices: they stay, greyed (Gustavo, 05/12).
+    const locked = now !== 'stopped';
     const { main, more } = buttonsFor(parts, wake ? 'stopped' : now, off);
     // Switched off, Iniciar switches it on first: Iniciar alone is ignored (Electrolux, 22/10).
     const on = off ? (parts.buttons.find((b) => b.command === 'on')?.entityId ?? null) : null;
@@ -226,9 +229,12 @@ export class HubbAppliancePanel extends LitElement {
             ${commands.map((b, n) => this.#command(hass, b, reach !== 'ok' || wake !== null, on, wake, n === 0 && main.length > 0))}
           </div>`
         : nothing}
-      ${selects.length ? html`<div class="choices">${selects.map((id) => this.#choice(hass, id))}</div>` : nothing}
+      ${locked && (selects.length || switches.length)
+        ? html`<p class="locked">${icon(mdiLock)} ${S.optionsLocked}</p>`
+        : nothing}
+      ${selects.length ? html`<div class="choices">${selects.map((id) => this.#choice(hass, id, locked))}</div>` : nothing}
       ${switches.length
-        ? html`<div class="options">
+        ? html`<div class="options ${locked ? 'off' : ''}" ?inert=${locked}>
             ${switches.map(
               (id) =>
                 html`<hubb-equipment-tile
@@ -376,6 +382,29 @@ export class HubbAppliancePanel extends LitElement {
       height: 100%;
       opacity: 0;
       cursor: pointer;
+    }
+    /* A running cycle takes no new choice: they stay in sight, greyed, under a line that says why. */
+    .locked {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 14px 2px 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--hubb-text-2);
+    }
+    .locked svg {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      fill: var(--hubb-text-2);
+    }
+    .off {
+      opacity: 0.45;
+    }
+    .choice.off,
+    .choice.off select {
+      cursor: default;
     }
     /* Two columns: the option names ("Turbo centrifugação") fit without being cut. */
     .options {

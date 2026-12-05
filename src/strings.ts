@@ -11,6 +11,7 @@ export const S = {
   turningOn: 'Acendendo…',
   turningOff: 'Apagando…',
   noResponse: 'Sem resposta',
+  optionsLocked: 'As opções voltam ao fim do ciclo ou ao desligar.',
   infrared: 'Controle por infravermelho: mostra o último comando enviado.',
   allOff: 'Tudo apagado.',
   restOff: 'O resto está apagado.',

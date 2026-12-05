@@ -84,10 +84,15 @@ describe('the ring of the appliance sheet', () => {
     expect($(el, '.ring')!.getAttribute('role')).toBeNull();
   });
 
-  it('shows no time while the appliance is switched off', async () => {
+  it('holds the program time while it is switched off too, when the appliance gives one (Gustavo, 05/12)', async () => {
     const el = await mount(washer('Off', '72'));
+    expect(text(el, '.ring strong')).toBe('1 h 12 min');
+    expect(text(el, '.ring .caption')).toBe('de duração');
+  });
+
+  it('shows the state alone when switched off with no time', async () => {
+    const el = await mount(washer('Off', '0'));
     expect($(el, '.ring .caption')).toBeNull();
-    expect(text(el, '.ring strong')).not.toContain('min');
   });
 
   it('keeps the commands under the ring as they were', async () => {

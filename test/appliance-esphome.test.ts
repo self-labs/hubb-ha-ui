@@ -186,13 +186,36 @@ describe('an ESPHome washer: the sheet', () => {
     expect(ring.hasAttribute('aria-valuenow')).toBe(false);
   });
 
-  it('holds the time of the chosen program while it waits Pronta, and none when Desligada', async () => {
-    const ready = await mount(washer('Pronta', 'conectada', '49'));
-    expect(ready.shadowRoot!.querySelector('.ring strong')!.textContent).toBe('49 min');
-    expect(ready.shadowRoot!.querySelector('.ring .caption')!.textContent).toBe('de duração');
-    document.body.replaceChildren();
-    const off = await mount(washer('Desligada', 'conectada', '49'));
-    expect(off.shadowRoot!.querySelector('.ring strong')!.textContent).toBe('Desligada');
+  it('holds the time of the chosen program while it waits, Pronta or Desligada: the choices work switched off', async () => {
+    for (const state of ['Pronta', 'Desligada']) {
+      const el = await mount(washer(state, 'conectada', '49'));
+      expect(el.shadowRoot!.querySelector('.ring strong')!.textContent).toBe('49 min');
+      expect(el.shadowRoot!.querySelector('.ring .caption')!.textContent).toBe('de duração');
+      expect(el.shadowRoot!.querySelector('.now .state')!.textContent).toBe(state);
+      document.body.replaceChildren();
+    }
+  });
+
+  it('locks the choices and the options while a cycle runs or waits paused, and says when they come back', async () => {
+    for (const state of ['Lavando', 'Pausada']) {
+      const el = await mount(washer(state));
+      const root = el.shadowRoot!;
+      expect([...root.querySelectorAll<HTMLSelectElement>('.choice select')].every((s) => s.disabled)).toBe(true);
+      expect(root.querySelector('.options')!.hasAttribute('inert')).toBe(true);
+      expect(root.querySelector('.locked')!.textContent!.trim()).toBe('As opções voltam ao fim do ciclo ou ao desligar.');
+      document.body.replaceChildren();
+    }
+  });
+
+  it('leaves the choices free while it is stopped, on or off', async () => {
+    for (const state of ['Pronta', 'Desligada', 'Concluída']) {
+      const el = await mount(washer(state));
+      const root = el.shadowRoot!;
+      expect([...root.querySelectorAll<HTMLSelectElement>('.choice select')].some((s) => s.disabled)).toBe(false);
+      expect(root.querySelector('.options')!.hasAttribute('inert')).toBe(false);
+      expect(root.querySelector('.locked')).toBeNull();
+      document.body.replaceChildren();
+    }
   });
 
   it('labels the board button Avançar etapa, after the commands of the moment', async () => {

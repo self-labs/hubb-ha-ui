@@ -8,6 +8,19 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 
 ## [Unreleased]
 
+## [2026.12.3] - 2026-12-05
+
+### 🔧 Changed
+
+- **The ring shows the program time while the appliance is switched off too.** An ESPHome washer takes
+  its choices switched off and starts from there, so the ring now holds the time of the chosen program,
+  under it "de duração", whether the appliance is off or waiting on. With no time, it still shows the
+  state alone.
+- **A running or paused cycle greys out the choices instead of failing them.** While the appliance washes
+  or waits paused, the program, the level and the options show dimmed and can not be touched, under the
+  hint "As opções voltam ao fim do ciclo ou ao desligar." A board that refuses new choices mid-cycle used
+  to leave the tap hanging on "Sem resposta".
+
 ## [2026.12.2] - 2026-12-05
 
 ### ✨ Added
@@ -995,7 +1008,8 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 | 🐛 Fixed      | bug fixes                               |
 | 🔐 Security   | vulnerabilities addressed and hardening |
 
-[Unreleased]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.12.2...HEAD
+[Unreleased]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.12.3...HEAD
+[2026.12.3]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.12.2...v2026.12.3
 [2026.12.2]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.12.1...v2026.12.2
 [2026.12.1]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.7...v2026.12.1
 [2026.11.7]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.6...v2026.11.7

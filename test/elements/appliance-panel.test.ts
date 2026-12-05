@@ -59,7 +59,9 @@ describe('hubb-appliance-panel', () => {
     vi.useFakeTimers();
     const idle = casa2Hass('Idle', '80');
     const el = await mount(idle);
-    expect($(el, '.now strong')!.textContent).toBe('Desligada');
+    // Switched off, the ring holds the program time and the state moves under it.
+    expect($(el, '.now strong')!.textContent).toBe('1 h 20 min');
+    expect($(el, '.now .state')!.textContent).toBe('Desligada');
     expect(labels(el, '.commands hubb-action-button')).toEqual(['Iniciar', 'Parar']);
     const start = el.shadowRoot!.querySelectorAll('.commands hubb-action-button')[0] as HubbActionButton;
     await start.updateComplete;
