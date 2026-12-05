@@ -22,11 +22,11 @@ import { area, device, makeHass, type FakeHass } from './helpers/fake-hass';
 // Electrolux or LG integrations. The sheet must work with it the same way.
 const CONFIG: HubbConfig = { name: 'Casa', entities: { 'sensor.lavadora_estado': { role: 'appliance' } } };
 
-const washer = (state = 'Pronta', link = 'conectada'): FakeHass =>
+const washer = (state = 'Pronta', link = 'conectada', remaining = 'unknown', progress = 'unknown'): FakeHass =>
   makeHass({
     areas: [area('lavanderia', 'Lavanderia')],
     devices: [device('d_lavadora_esp', 'lavanderia', 'Lavadora')],
-    entities: esphomeWasherEntities('d_lavadora_esp', state, link),
+    entities: esphomeWasherEntities('d_lavadora_esp', state, link, remaining, progress),
   });
 
 const partsOf = (h: FakeHass): ApplianceParts => findParts(h, 'd_lavadora_esp', 'sensor.lavadora_estado');
@@ -44,17 +44,18 @@ describe('an ESPHome washer: the parts of its device', () => {
   it('takes the marked sensor as the state, and leaves the configuration entities out of the sheet', () => {
     const parts = partsOf(washer());
     expect(parts.state).toBe('sensor.lavadora_estado');
-    expect(parts.remaining).toBeNull();
-    expect(parts.progress).toBeNull();
+    expect(parts.remaining).toBe('sensor.lavadora_tempo_restante');
+    expect(parts.progress).toBe('sensor.lavadora_progresso');
     expect(parts.buttons).toEqual([
+      { entityId: 'button.lavadora_avancar_etapa', command: 'advance' },
       { entityId: 'button.lavadora_desligar', command: 'off' },
       { entityId: 'button.lavadora_iniciar', command: 'start' },
-      { entityId: 'button.lavadora_parar', command: 'stop' },
       { entityId: 'button.lavadora_pausar', command: 'pause' },
       { entityId: 'button.lavadora_retomar', command: 'resume' },
     ]);
-    expect(parts.selects).toEqual(['select.lavadora_molho', 'select.lavadora_nivel_de_roupa', 'select.lavadora_programa']);
-    expect(parts.switches).toEqual(['switch.lavadora_duplo_enxague', 'switch.lavadora_reutilizar_agua']);
+    // Program, then level, then the soak (Gustavo, 05/12).
+    expect(parts.selects).toEqual(['select.lavadora_programa', 'select.lavadora_nivel_de_roupa', 'select.lavadora_molho']);
+    expect(parts.switches).toEqual(['switch.lavadora_duplo_enxague', 'switch.lavadora_reutilizar_agua', 'switch.lavadora_turbo_centrifugacao']);
     expect(programOf(parts)).toBe('select.lavadora_programa');
   });
 
@@ -85,28 +86,28 @@ describe('an ESPHome washer: the state and the commands', () => {
         now: 'stopped',
         off: false,
         main: ['button.lavadora_iniciar', 'button.lavadora_desligar'],
-        more: ['button.lavadora_parar'],
+        more: [],
       });
     }
   });
 
-  it('offers Pausar and Desligar while it works: Lavando, Enxaguando and Centrifugando', () => {
+  it('offers Pausar and Desligar while it works, and Avançar etapa beside them: Lavando, Enxaguando and Centrifugando', () => {
     for (const state of ['Lavando', 'Enxaguando', 'Centrifugando']) {
       expect(commands(state)).toEqual({
         now: 'working',
         off: false,
         main: ['button.lavadora_pausar', 'button.lavadora_desligar'],
-        more: ['button.lavadora_parar'],
+        more: ['button.lavadora_avancar_etapa'],
       });
     }
   });
 
-  it('reads Pausada as paused, and offers Retomar and Desligar', () => {
+  it('reads Pausada as paused, and offers Retomar, Desligar and Avançar etapa', () => {
     expect(commands('Pausada')).toEqual({
       now: 'paused',
       off: false,
       main: ['button.lavadora_retomar', 'button.lavadora_desligar'],
-      more: ['button.lavadora_parar'],
+      more: ['button.lavadora_avancar_etapa'],
     });
   });
 
@@ -115,7 +116,7 @@ describe('an ESPHome washer: the state and the commands', () => {
       now: 'stopped',
       off: true,
       main: ['button.lavadora_iniciar'],
-      more: ['button.lavadora_parar'],
+      more: [],
     });
   });
 
@@ -161,11 +162,47 @@ describe('an ESPHome washer: the sheet', () => {
     expect(shown).toEqual([
       'button.lavadora_iniciar',
       'button.lavadora_desligar',
-      'button.lavadora_parar',
       'switch.lavadora_duplo_enxague',
       'switch.lavadora_reutilizar_agua',
+      'switch.lavadora_turbo_centrifugacao',
     ]);
     expect(shown.filter((id) => CONFIG_IDS.includes(id))).toEqual([]);
+  });
+
+  it('holds the time the board estimates in the ring while it washes, with the arc of its progress', async () => {
+    const el = await mount(washer('Lavando', 'conectada', '32', '35'));
+    const ring = el.shadowRoot!.querySelector('.ring')!;
+    expect(ring.querySelector('strong')!.textContent).toBe('32 min');
+    expect(ring.querySelector('.caption')!.textContent).toBe('para terminar');
+    expect(ring.getAttribute('aria-valuenow')).toBe('35');
+    expect(el.shadowRoot!.querySelector('.state')!.textContent).toBe('Lavando');
+  });
+
+  it('shows the state alone in the ring when the board has no estimate', async () => {
+    const el = await mount(washer('Lavando'));
+    const ring = el.shadowRoot!.querySelector('.ring')!;
+    expect(ring.querySelector('strong')!.textContent).toBe('Lavando');
+    expect(ring.querySelector('.caption')).toBeNull();
+    expect(ring.hasAttribute('aria-valuenow')).toBe(false);
+  });
+
+  it('holds the time of the chosen program while it waits Pronta, and none when Desligada', async () => {
+    const ready = await mount(washer('Pronta', 'conectada', '49'));
+    expect(ready.shadowRoot!.querySelector('.ring strong')!.textContent).toBe('49 min');
+    expect(ready.shadowRoot!.querySelector('.ring .caption')!.textContent).toBe('de duração');
+    document.body.replaceChildren();
+    const off = await mount(washer('Desligada', 'conectada', '49'));
+    expect(off.shadowRoot!.querySelector('.ring strong')!.textContent).toBe('Desligada');
+  });
+
+  it('labels the board button Avançar etapa, after the commands of the moment', async () => {
+    const el = await mount(washer('Enxaguando'));
+    const buttons = [...el.shadowRoot!.querySelectorAll<HubbActionButton>('.commands hubb-action-button')];
+    expect(buttons.map((b) => [b.item!.entityId, b.item!.name])).toEqual([
+      ['button.lavadora_pausar', 'Pausar'],
+      ['button.lavadora_desligar', 'Desligar'],
+      ['button.lavadora_avancar_etapa', 'Avançar etapa'],
+    ]);
   });
 
   it('presses Iniciar alone when the washer is switched off: it has no Ligar to wake it first', async () => {

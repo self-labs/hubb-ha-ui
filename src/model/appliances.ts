@@ -2,7 +2,7 @@ import type { HomeAssistant } from '../ha/types';
 import { applianceStatePt } from '../strings';
 import type { EntitySettings } from './config';
 
-export type Command = 'on' | 'off' | 'start' | 'pause' | 'resume' | 'stop' | 'other';
+export type Command = 'on' | 'off' | 'start' | 'pause' | 'resume' | 'stop' | 'advance' | 'other';
 
 export interface ApplianceButton {
   entityId: string;
@@ -58,7 +58,8 @@ export const APPLIANCE_PLATFORMS: readonly string[] = ['electrolux_status', 'lg_
 const STRICT_STATE = ['appliance_state', 'appliancestate', 'run_state', 'runstate', 'machine_state', 'machinestate'];
 const LOOSE_STATE = ['current_state', 'currentstate', 'state'];
 const NOT_STATE = ['connectivity', 'network', 'link', 'remote'];
-const REMAINING = ['time_to_end', 'timetoend', 'remaining', 'remain'];
+// restante: "Tempo restante" of an ESPHome board named in Portuguese.
+const REMAINING = ['time_to_end', 'timetoend', 'remaining', 'remain', 'restante'];
 // conexao: the link sensor of a home-made ESPHome board, named in Portuguese.
 const CONNECTION = ['connectivity_state', 'connectivitystate', 'conexao'];
 /** Values of the connection sensor that mean the appliance is out of reach (Electrolux, ESPHome board). */
@@ -123,9 +124,18 @@ export function commandOf(hass: HomeAssistant, entityId: string): Command {
     ['pause', /\b(pause|pausar)\b/],
     ['resume', /\b(resume|retomar|continuar)\b/],
     ['stop', /\b(stop|stopreset|parar)\b/],
+    // "Avançar etapa" of the ESPHome washer: skips to the next stage of the running cycle.
+    ['advance', /\b(avan[cç]ar|advance|skip)\b/],
   ];
   return rules.find(([, re]) => re.test(text))?.[0] ?? 'other';
 }
+
+/** The program first, then the level, then the other choices in id order (Gustavo, 05/12). */
+const SELECT_RANK: ReadonlyArray<RegExp> = [/program/, /level|nivel/];
+const selectRank = (id: string): number => {
+  const i = SELECT_RANK.findIndex((re) => re.test(id));
+  return i < 0 ? SELECT_RANK.length : i;
+};
 
 export function findParts(hass: HomeAssistant, deviceId: string, marked: string, s?: EntitySettings): ApplianceParts {
   const hide = new Set(s?.hide ?? []);
@@ -147,7 +157,7 @@ export function findParts(hass: HomeAssistant, deviceId: string, marked: string,
       sensors.find((id) => hass.states[id]?.attributes.unit_of_measurement === '%' && keyOf(hass, id).includes('progress')) ??
       null,
     buttons: shown('button').map((id) => ({ entityId: id, command: commandOf(hass, id) })),
-    selects: shown('select'),
+    selects: shown('select').sort((a, b) => selectRank(a) - selectRank(b)),
     switches: shown('switch'),
     connection: sensors.find((id) => CONNECTION.some((w) => keyOf(hass, id).includes(w))) ?? null,
     remote: sensors.find((id) => REMOTE.some((w) => keyOf(hass, id).includes(w))) ?? null,
@@ -229,7 +239,8 @@ export function isPoweredOff(hass: HomeAssistant, parts: ApplianceParts): boolea
 }
 
 /**
- * The buttons that make sense now, in their order; the stop and the unknown ones come after them.
+ * The buttons that make sense now, in their order; the stop, the advance (only while a cycle runs or
+ * waits paused) and the unknown ones come after them.
  * A stopped appliance that is still on ("Ready To Start", "End Of Cycle") offers Iniciar and Desligar;
  * one that is switched off, Iniciar alone, which switches it on first (`wakeThenStart`), or Ligar
  * when it has no Iniciar. Ligar beside Iniciar did the same: an Electrolux washer runs its program
@@ -253,6 +264,7 @@ export function buttonsFor(
   const chosen = new Set(found.map((b) => b.entityId));
   const more = parts.buttons.flatMap((b): ApplianceButton[] => {
     if (b.command === 'stop' || b.command === 'other') return [b];
+    if (b.command === 'advance') return now === 'stopped' ? [] : [b];
     return !chosen.has(b.entityId) && found.some((m) => m.command === b.command) ? [{ ...b, command: 'other' }] : [];
   });
   return { main, more };

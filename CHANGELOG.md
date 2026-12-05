@@ -8,6 +8,27 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 
 ## [Unreleased]
 
+## [2026.12.2] - 2026-12-05
+
+### ✨ Added
+
+- **Avançar etapa on the appliance sheet.** A button named "Avançar etapa" (or "Advance", "Skip") shows
+  after the commands of the moment while a cycle runs or waits paused, with its own icon and label, and
+  leaves the sheet while the appliance is stopped.
+- **The ring of an ESPHome washer counts down.** A board sensor named "Tempo restante" (duration) fills the
+  ring with the time left, and one named "Progresso" (%) draws the arc, as they already did for Electrolux
+  and LG.
+
+### 🔧 Changed
+
+- **The ring shows how long the chosen program takes before it starts.** An appliance that is on and
+  waiting ("Pronta", "Ready To Start") holds the time its time sensor gives, under it "de duração", and it
+  follows the program as it changes. It used to show only the state until the cycle started. Switched
+  off, the ring still shows the state alone.
+
+- **The program comes first, then the level, then the other choices.** The sheet used to list a washer's
+  choices in id order, which put the soak before the program.
+
 ## [2026.12.1] - 2026-12-05
 
 ### ✨ Added
@@ -974,7 +995,8 @@ Versions follow **CalVer `YYYY.M.R`** (year, month with no leading zero, revisio
 | 🐛 Fixed      | bug fixes                               |
 | 🔐 Security   | vulnerabilities addressed and hardening |
 
-[Unreleased]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.12.1...HEAD
+[Unreleased]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.12.2...HEAD
+[2026.12.2]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.12.1...v2026.12.2
 [2026.12.1]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.7...v2026.12.1
 [2026.11.7]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.6...v2026.11.7
 [2026.11.6]: https://github.com/self-labs/hubb-ha-ui/compare/v2026.11.5...v2026.11.6

@@ -1,4 +1,4 @@
-import { mdiChevronRight, mdiPause, mdiPlay, mdiPlayCircleOutline, mdiPower, mdiStop } from '@mdi/js';
+import { mdiChevronRight, mdiPause, mdiPlay, mdiPlayCircleOutline, mdiPower, mdiSkipNext, mdiStop } from '@mdi/js';
 import { LitElement, css, html, nothing, svg } from 'lit';
 import { onWakeChange, wakeOf, wakeThenStart, type Wake } from '../actions/appliance';
 import { haptic } from '../actions/haptic';
@@ -32,6 +32,7 @@ const COMMAND_ICONS: Record<Command, string> = {
   pause: mdiPause,
   resume: mdiPlay,
   stop: mdiStop,
+  advance: mdiSkipNext,
   other: mdiPlayCircleOutline,
 };
 
@@ -178,6 +179,8 @@ export class HubbAppliancePanel extends LitElement {
     // While Iniciar switches it on, the row stays as it was tapped and takes no tap.
     const wake = start ? wakeOf(start) : null;
     const off = wake !== null || isPoweredOff(hass, parts);
+    // Stopped but on, the time is what the chosen program takes, and follows the program (Gustavo, 05/12).
+    const planned = now === 'stopped' && !off && minutes !== null && minutes > 0;
     const { main, more } = buttonsFor(parts, wake ? 'stopped' : now, off);
     // Switched off, Iniciar switches it on first: Iniciar alone is ignored (Electrolux, 22/10).
     const on = off ? (parts.buttons.find((b) => b.command === 'on')?.entityId ?? null) : null;
@@ -188,7 +191,7 @@ export class HubbAppliancePanel extends LitElement {
     const switches = parts.switches.filter((id) => isShownOption(hass, id));
     const reach = applianceReach(hass, parts);
     const notice = reach === 'offline' ? REACH.offlineHint : reach === 'remote-off' ? REACH.remoteOffHint : null;
-    const left = timed ? timeLeftShort(minutes!) : null;
+    const left = timed || planned ? timeLeftShort(minutes!) : null;
     const known = pct !== null;
     return html`<div class="now">
         <div
@@ -207,7 +210,7 @@ export class HubbAppliancePanel extends LitElement {
           </svg>
           <div class="inside">
             <strong class=${left ? (left.length > 6 ? 'long' : '') : 'word'}>${left ?? text ?? S.noState}</strong>
-            ${left ? html`<span class="caption">${RING.toFinish}</span>` : nothing}
+            ${left ? html`<span class="caption">${planned ? RING.duration : RING.toFinish}</span>` : nothing}
           </div>
         </div>
         ${left && text ? html`<span class="state">${text}</span>` : nothing}

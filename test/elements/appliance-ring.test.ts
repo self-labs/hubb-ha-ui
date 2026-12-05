@@ -75,6 +75,21 @@ describe('the ring of the appliance sheet', () => {
     expect($(el, '.arc')).toBeNull();
   });
 
+  it('holds the time the chosen program takes while it waits to start, with no arc (Gustavo, 05/12)', async () => {
+    const el = await mount(washer('Ready To Start', '72', '0'));
+    expect(text(el, '.ring strong')).toBe('1 h 12 min');
+    expect(text(el, '.ring .caption')).toBe('de duração');
+    expect(text(el, '.now .state')).toBe('Pronta para iniciar');
+    expect($(el, '.arc')).toBeNull();
+    expect($(el, '.ring')!.getAttribute('role')).toBeNull();
+  });
+
+  it('shows no time while the appliance is switched off', async () => {
+    const el = await mount(washer('Off', '72'));
+    expect($(el, '.ring .caption')).toBeNull();
+    expect(text(el, '.ring strong')).not.toContain('min');
+  });
+
   it('keeps the commands under the ring as they were', async () => {
     const el = await mount(washer('Running', '40', '60'));
     expect([...el.shadowRoot!.querySelectorAll('.commands hubb-action-button')]).toHaveLength(3);

@@ -114,7 +114,7 @@ export const timeLeftShort = (n: number): string => {
   const rest = n % 60;
   return rest ? `${Math.floor(n / 60)} h ${rest} min` : `${Math.floor(n / 60)} h`;
 };
-export const RING = { toFinish: 'para terminar' } as const;
+export const RING = { toFinish: 'para terminar', duration: 'de duração' } as const;
 export const applianceChip = (name: string, detail: string): string => `${name} · ${detail}`;
 /** The commands of an appliance sheet. */
 export const COMMAND_LABELS = {
@@ -124,6 +124,7 @@ export const COMMAND_LABELS = {
   pause: 'Pausar',
   resume: 'Continuar',
   stop: 'Parar',
+  advance: 'Avançar etapa',
 } as const;
 
 /** Under Iniciar while it switches an appliance on and waits for it to run. */

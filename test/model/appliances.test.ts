@@ -26,7 +26,7 @@ describe('findParts', () => {
     expect(parts.remaining).toBe('sensor.lavadora_timetoend');
     expect(parts.progress).toBeNull();
     expect(parts.buttons.map((b) => b.command)).toEqual(['off', 'on', 'pause', 'resume', 'start', 'stop']);
-    expect(parts.selects).toEqual(['select.lavadora_defaultextrarinse', 'select.lavadora_programid', 'select.lavadora_washlevel']);
+    expect(parts.selects).toEqual(['select.lavadora_programid', 'select.lavadora_washlevel', 'select.lavadora_defaultextrarinse']);
     expect(parts.switches).toEqual(['switch.lavadora_rinse', 'switch.lavadora_turboagitation', 'switch.lavadora_turbodrying', 'switch.lavadora_waterreuse']);
   });
 
@@ -61,7 +61,7 @@ describe('findParts', () => {
     });
     const parts = findParts(h, 'd_lavadora', 'sensor.lavadora_appliancestate');
     expect(parts.buttons.map((b) => b.command)).toEqual(['off', 'on', 'pause', 'resume', 'start', 'stop']);
-    expect(parts.selects).toEqual(['select.lavadora_defaultextrarinse', 'select.lavadora_programid', 'select.lavadora_washlevel']);
+    expect(parts.selects).toEqual(['select.lavadora_programid', 'select.lavadora_washlevel', 'select.lavadora_defaultextrarinse']);
     expect(parts.switches).toEqual(['switch.lavadora_rinse', 'switch.lavadora_turboagitation', 'switch.lavadora_turbodrying', 'switch.lavadora_waterreuse']);
     // Electrolux keeps the time to end and the connectivity under diagnostic: they still count.
     expect(parts.remaining).toBe('sensor.lavadora_timetoend');
